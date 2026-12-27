@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Lincoln's Inn Fields court monitor.
+"""Court monitor: Lincoln's Inn Fields (3 courts) and The Regent's Park (12 courts).
 
-Reads the public calendar of each of the 3 courts on Camden Active, clicks
-"Next Week" until there are no more weeks, and writes availability.json,
-which the Court Watch dashboard can load.
+Reads the public calendar of each Lincoln's Inn Fields court on Camden Active
+(clicking "Next Week" until there are no more weeks), then the Regent's Park
+times from the Royal Parks booking system, and writes availability.json,
+which the Court Watch dashboard loads.
 
 Usage:
     python lif_monitor.py                 # fetch once
@@ -23,6 +24,7 @@ COURTS = [
     "https://camdenactive.camden.gov.uk/courses/detail/176/lincoln-s-inn-fields-tennis-court-2/",
     "https://camdenactive.camden.gov.uk/courses/detail/177/lincoln-s-inn-fields-tennis-court-3/",
 ]
+RP = "https://flow.onl/api/activities/venue/the-regents-park-courts"
 NEXT_ID = "btnNextWeek"
 NEXT_TARGET = "ctl00$PageContent$btnNextWeek"
 MAX_WEEKS = 30          # safety limit (1 Dec to 1 Mar is about 13 weeks)
@@ -136,6 +138,33 @@ def fetch_court(url, today, n, dump):
     return days, seen
 
 
+def get_json(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_rp():
+    """Regent's Park: how many courts are free in each hour, for each bookable day."""
+    dates = [d["raw"] for d in get_json(RP + "/activity-category/tennis/dates")["data"]]
+    try:
+        capacity = len(get_json(RP + "/categories/tennis")["data"]["locations"]) or 12
+    except Exception:
+        capacity = 12
+    days, statuses = {}, set()
+    for ds in dates:
+        time.sleep(PAUSE)
+        rows = get_json(RP + "/activity/tennis/v2/times?date=" + ds)["data"]
+        day = {}
+        for r in rows:
+            hour = int(r["starts_at"]["format_24_hour"].split(":")[0])
+            status = (r.get("action_to_show") or {}).get("status") or ""
+            statuses.add(status or "(empty)")
+            day[hour] = int(r.get("spaces") or 0) if status == "BOOK" else 0
+        days[ds] = day
+    return {"capacity": capacity, "days": days}, statuses
+
+
 def run(dump):
     today, courts, seen_all = date.today(), [], set()
     for n, url in enumerate(COURTS, 1):
@@ -147,12 +176,22 @@ def run(dump):
         courts.append(days)
         time.sleep(PAUSE)
     print("Slot statuses seen:", sorted(seen_all))
-    if not any(courts):
+    rp = None
+    try:
+        rp, rp_status = fetch_rp()
+        free = sum(1 for d in rp["days"].values() for n in d.values() if n)
+        print(f"Regent's Park: {len(rp['days'])} days read, {free} hours with a free court. Statuses seen: {sorted(rp_status)}")
+    except Exception as e:
+        print("Regent's Park failed:", e)
+    if not any(courts) and not rp:
         print("Nothing parsed, so availability.json was left as it was.")
         print("Run with --dump and send me court1_week0.html (or its first part).")
         return False
     with open("availability.json", "w", encoding="utf-8") as f:
-        json.dump({"fetched_at": datetime.now().astimezone().isoformat(), "data": {"lif": courts}}, f)
+        data = {"lif": courts}
+        if rp:
+            data["rp"] = rp
+        json.dump({"fetched_at": datetime.now().astimezone().isoformat(), "data": data}, f)
     print("Saved availability.json")
     return True
 
