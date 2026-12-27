@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Court Watch London</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Court Watch">
+<meta name="theme-color" content="#2f7a55">
+<style>
+:root{--bg:#eef1ec;--surface:#fff;--ink:#16241c;--mute:#64736a;--line:#d3dad3;--free:#2f7a55;--free-ink:#fff;--booked:#e1e6e1;--ball:#d8e23a;--sel:#16241c;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--surface:#18261e;--ink:#e8efe9;--mute:#91a498;--line:#2b3d32;--free:#3f9d70;--free-ink:#08140d;--booked:#223228;--sel:#e8efe9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101a14;--surface:#18261e;--ink:#e8efe9;--mute:#91a498;--line:#2b3d32;--free:#3f9d70;--free-ink:#08140d;--booked:#223228;--sel:#e8efe9;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:1.5rem;margin:0 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.9rem}
+.note{background:var(--surface);border:1px dashed var(--line);border-left:4px solid var(--ball);padding:8px 10px;border-radius:6px;font-size:.85rem;color:var(--mute);margin-bottom:14px}
+.days{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.day{flex:0 0 auto;min-width:62px;padding:6px 6px 8px;border:1px solid var(--line);border-top:5px solid var(--m,var(--line));background:linear-gradient(to top,color-mix(in srgb,var(--free) 60%,var(--surface)) var(--p,0%),var(--surface) var(--p,0%));color:var(--ink);border-radius:10px;text-align:center;cursor:pointer;font:inherit}
+.day b{display:block;font-size:1.05rem}
+.day small{display:block;font-size:.72rem;color:var(--mute)}
+.day[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:1px}
+.day .mo{color:var(--m);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.chip{padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--free);color:var(--free-ink);border-color:var(--free)}
+.venue{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.vh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.vh h2{font-size:1.1rem;margin:0}
+.count{font-size:.85rem;color:var(--mute)}
+.count b{color:var(--free);font-size:1rem}
+.scroll{overflow-x:auto}
+.grid{display:grid;gap:4px;min-width:max-content;align-items:center}
+.hr{font-size:.72rem;color:var(--mute);text-align:center}
+.cn{font-size:.8rem;color:var(--mute);padding-right:6px;white-space:nowrap}
+.cell{width:46px;height:40px;border-radius:6px;border:0;font:inherit;font-size:.75rem}
+.cell.b{background:var(--booked);cursor:default}
+.cell.n{background:transparent;border:1px dashed var(--line);cursor:default}
+.note input{display:block;margin-top:6px;max-width:100%}
+.cell.f{background:var(--free);color:var(--free-ink);cursor:pointer;font-weight:600}
+.cell.f[aria-pressed="true"]{outline:3px solid var(--ball);outline-offset:1px}
+.legend{display:flex;gap:14px;font-size:.8rem;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.detail{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg);display:none;font-size:.92rem}
+.detail.on{display:block}
+.detail a{display:inline-block;margin-top:6px;padding:8px 12px;border-radius:8px;background:var(--sel);color:var(--bg);text-decoration:none;font-weight:600}
+.rp label{display:block;margin-top:10px;font-size:.85rem;color:var(--mute)}
+.rp input,.rp select{display:block;width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;margin-top:3px}
+.rp summary{cursor:pointer;margin-top:10px}
+.rp .hint{margin-top:10px;font-size:.8rem}
+.rp button:disabled{opacity:.5}
+.empty{color:var(--mute);font-size:.9rem;padding:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Court Watch London</h1>
+<p class="sub">Lincoln’s Inn Fields</p>
+<div class="note" id="note"><span>Loading availability…</span><input type="file" id="file" accept=".json" style="display:none"><button class="chip" id="reload" style="margin-top:6px">Reload data</button></div>
+<div class="note rp" id="rpanel">
+<button class="chip" id="rnow" style="background:var(--free);color:var(--free-ink);border-color:var(--free)">Refresh now</button> <span id="rstatus"></span>
+<details id="settings"><summary>Settings</summary>
+<label>Repository (owner/name)<input id="srepo" autocomplete="off" autocapitalize="off" placeholder="yourname/court-watch"></label>
+<label>GitHub token<input id="stoken" type="password" autocomplete="off" placeholder="Paste token"></label>
+<button class="chip" id="ssave" style="margin-top:8px">Save on this device</button>
+<label>Auto-refresh<select id="sched"><option value="off">Off</option><option value="h1">Every hour</option><option value="h3">Every 3 hours</option><option value="h6">Every 6 hours</option><option value="d1">Once a day</option></select></label>
+<button class="chip" id="sapply" style="margin-top:8px">Apply auto-refresh setting</button>
+<div class="hint">Create the token at github.com/settings/personal-access-tokens (Fine-grained). Pick only your court-watch repository and set Actions, Contents and Workflows to Read and write. It is kept only in this browser. Auto-refresh runs on GitHub, so it works even when this page is closed.</div>
+</details></div>
+<div class="days" id="days" aria-label="Choose a day"></div>
+<p class="sub" style="margin:0 0 10px">Each day fills up from the bottom with its free hours (full at 40% free or more). The bar on top shows the month.</p>
+<div class="chips" id="chips"></div>
+<div id="venues"></div>
+</main>
+<script>
+// Swap this block for live data later. One entry per venue; slots[court][hour] = true when free.
+const VENUES=[
+ {id:"lif",name:"Lincoln’s Inn Fields",courts:["Court 1","Court 2","Court 3"],from:8,to:17,price:"£14.30 per hour",
+  link:c=>["https://camdenactive.camden.gov.uk/courses/detail/171/lincoln-s-inn-fields-tennis-court-1/","https://camdenactive.camden.gov.uk/courses/detail/176/lincoln-s-inn-fields-tennis-court-2/","https://camdenactive.camden.gov.uk/courses/detail/177/lincoln-s-inn-fields-tennis-court-3/"][c],linkLabel:"Open on Camden Active"},
+ {id:"rp",name:"Regent’s Park",courts:["Court 1","Court 2","Court 3","Court 4"],from:8,to:19,price:"Price on booking page (court count assumed)",
+  link:()=>"https://sportsandleisureroyalparks.bookings.flow.onl/location/the-regents-park-courts/tennis/"+KEY+"/by-time",linkLabel:"Open on Royal Parks"}
+];
+let LIVE=null,KEY="",sel={day:0,part:"all",venue:"all",pick:null};
+const today=new Date();
+let days=[...Array(7)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
+const iso=d=>d.toISOString().slice(0,10);
+function rnd(seed){let s=seed;return()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296}}
+function slots(v,d){if(LIVE){const o={};let any=false;v.courts.forEach((_,c)=>{const day=((LIVE.data[v.id]||[])[c]||{})[iso(d)];o[c]={};if(day)any=true;for(let h=v.from;h<=v.to;h++)o[c][h]=day?day[h]:undefined});return any?o:null}const r=rnd([...(v.id+iso(d))].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7));
+ const wk=d.getDay()%6===0,p=wk?.12:.3,o={};
+ v.courts.forEach((_,c)=>{o[c]={};for(let h=v.from;h<=v.to;h++){const peak=(h>=17||wk)?.5:1;o[c][h]=r()<p*peak+(h>=10&&h<=15&&!wk?.12:0)}});return o}
+function inPart(h){return sel.part==="all"||(sel.part==="am"&&h<12)||(sel.part==="pm"&&h>=12&&h<17)||(sel.part==="eve"&&h>=17)}
+const fmt=h=>String(h).padStart(2,"0")+":00";
+const wk=d=>Math.floor(Math.round((new Date(iso(d))-new Date(iso(today)))/864e5)/7);
+const MH=[215,280,150,35,330,190,45,120,15,260,90,350];
+function vd(){return sel.we?days.filter(d=>d.getDay()%6===0):days}
+function avail(d){let f=0,t=0;if(!LIVE)return{f,t};VENUES.filter(v=>(!LIVE||LIVE.data[v.id])&&(sel.venue==="all"||sel.venue===v.id)).forEach(v=>{const data=slots(v,d);if(!data)return;v.courts.forEach((_,c)=>{for(let h=v.from;h<=v.to;h++){if(!inPart(h))continue;const x=data[c][h];if(x===undefined)continue;t++;if(x)f++}})});return{f,t}}
+function renderDays(){const el=document.getElementById("days");el.innerHTML="";
+ vd().forEach((d,i)=>{const b=document.createElement("button");b.className="day";b.setAttribute("aria-pressed",i===sel.day);const av=avail(d),pc=av.f?Math.max(14,Math.round(Math.min(1,av.f/av.t/0.4)*100)):0;b.style.setProperty("--m","hsl("+MH[d.getMonth()]+" 60% 48%)");b.style.setProperty("--p",pc+"%");b.title=av.f+" of "+av.t+" hours free";
+ b.innerHTML="<small>"+d.toLocaleDateString("en-GB",{weekday:"short"})+"</small><b>"+d.getDate()+"</b><small class=\"mo\">"+d.toLocaleDateString("en-GB",{month:"short"})+"</small><small>"+av.f+" free</small>";
+ b.onclick=()=>{sel.day=i;sel.pick=null;render()};el.appendChild(b)})}
+function renderChips(){const el=document.getElementById("chips");el.innerHTML="";
+ [["all","Any time","part"],["am","Morning","part"],["pm","Afternoon","part"],["eve","Evening","part"],[true,"Weekends only","we"]].forEach(([v,l,k])=>{
+  const b=document.createElement("button");b.className="chip";b.textContent=l;b.setAttribute("aria-pressed",sel[k]===v);
+  b.onclick=()=>{sel[k]=k==="we"?!sel.we:v;if(k==="we")sel.day=0;sel.pick=null;render()};el.appendChild(b);
+  if(l==="Evening"){const s=document.createElement("span");s.style.flexBasis="100%";el.appendChild(s)}})}
+function renderVenues(){if(!LIVE){document.getElementById("venues").innerHTML='<div class="empty">No availability loaded yet.</div>';return}const d=vd()[sel.day]||days[0];KEY=iso(d);const root=document.getElementById("venues");root.innerHTML="";
+ VENUES.filter(v=>(!LIVE||LIVE.data[v.id])&&(sel.venue==="all"||sel.venue===v.id)).forEach(v=>{
+  const data=slots(v,d),hrs=[];for(let h=v.from;h<=v.to;h++)if(inPart(h))hrs.push(h);
+  let free=0;if(data)v.courts.forEach((_,c)=>hrs.forEach(h=>{if(data[c][h])free++}));
+  const box=document.createElement("section");box.className="venue";
+  box.innerHTML='<div class="vh"><h2>'+v.name+'</h2><span class="count"><b>'+free+'</b> free hour'+(free===1?"":"s")+'</span></div>';
+  if(data===null){box.innerHTML+='<div class="empty">No data for this day yet.</div>';root.appendChild(box);return}if(!hrs.length){box.innerHTML+='<div class="empty">No slots in this time window.</div>';root.appendChild(box);return}
+  const sc=document.createElement("div");sc.className="scroll";
+  const g=document.createElement("div");g.className="grid";g.style.gridTemplateColumns="auto repeat("+hrs.length+",46px)";
+  g.appendChild(document.createElement("span"));
+  hrs.forEach(h=>{const s=document.createElement("span");s.className="hr";s.textContent=fmt(h);g.appendChild(s)});
+  v.courts.forEach((cn,c)=>{const n=document.createElement("span");n.className="cn";n.textContent=cn;g.appendChild(n);
+   hrs.forEach(h=>{const b=document.createElement("button");const f=data[c][h];b.className="cell "+(f?"f":f===undefined?"n":"b");
+    b.textContent=f?"Free":"";b.setAttribute("aria-label",cn+" "+fmt(h)+(f?" free":" booked"));
+    if(f){const key=v.id+c+h;b.setAttribute("aria-pressed",sel.pick===key);b.onclick=()=>{sel.pick=sel.pick===key?null:key;sel.v=v;sel.c=c;sel.h=h;render()}}
+    g.appendChild(b)})});
+  sc.appendChild(g);box.appendChild(sc);
+  box.insertAdjacentHTML("beforeend",'<div class="legend"><span><i style="background:var(--free)"></i>Free</span><span><i style="background:var(--booked)"></i>Booked</span></div>');
+  const dt=document.createElement("div");dt.className="detail";
+  if(sel.pick&&sel.v&&sel.v.id===v.id){dt.classList.add("on");
+   dt.innerHTML="<b>"+v.name+", "+v.courts[sel.c]+"</b><br>"+d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long"})+", "+fmt(sel.h)+" to "+fmt(sel.h+1)+"<br>"+v.price+(v.id==="lif"?"<br><small>Camden’s page can’t open on a chosen day. It opens on the current week"+(wk(d)>0?": click Next Week "+wk(d)+" time"+(wk(d)===1?"":"s")+" to reach this day.":".")+"</small>":"")+"<br><a href='"+v.link(sel.c)+"' target='_blank' rel='noopener'>"+v.linkLabel+"</a>"}
+  box.appendChild(dt);root.appendChild(box)})}
+function render(){renderDays();renderChips();renderVenues()}
+function useData(j){if(!j.data||!j.data.lif)throw 0;{const s=new Set();j.data.lif.forEach(c=>Object.keys(c).forEach(k=>{if(k>=iso(today))s.add(k)}));const nd=[...s].sort().map(k=>new Date(k+"T12:00:00"));if(!nd.length)throw 0;days=nd}LIVE=j;sel.day=0;sel.pick=null;sel.venue="all";document.querySelector("#note span").textContent="Live data from "+new Date(j.fetched_at).toLocaleString("en-GB")+". Dashed cells have no slot on the booking page.";render()}
+document.getElementById("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{useData(JSON.parse(r.result))}catch(x){alert("That file isn’t a valid availability.json")}};r.readAsText(f)};
+const LS={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const WF=".github/workflows/refresh.yml",CRON={off:"",h1:"7 * * * *",h3:"7 */3 * * *",h6:"7 */6 * * *",d1:"7 6 * * *"};
+function repoInfo(){let r=LS.get("cw_repo");if(!r){const m=location.hostname.match(/^([^.]+)\.github\.io$/),p=location.pathname.split("/")[1];if(m&&p)r=m[1]+"/"+p}return r}
+function gh(path,opt){opt=opt||{};const t=LS.get("cw_token"),h=Object.assign({"Accept":"application/vnd.github+json"},opt.headers||{});if(t)h.Authorization="Bearer "+t;return fetch("https://api.github.com/repos/"+repoInfo()+path,Object.assign({},opt,{headers:h}))}
+const status=m=>{document.getElementById("rstatus").textContent=m};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function load(){const n=document.querySelector("#note span"),fi=document.getElementById("file");n.textContent="Loading availability…";try{let j=null;if(repoInfo()){try{const r=await gh("/contents/availability.json?ref=main",{headers:{"Accept":"application/vnd.github.raw"},cache:"no-store"});if(r.ok)j=await r.json()}catch(e){}}if(!j){const r=await fetch("availability.json?t="+Date.now());if(!r.ok)throw 0;j=await r.json()}useData(j);fi.style.display="none"}catch(e){n.textContent="No live data found yet. Press Refresh now, or choose an availability.json file.";fi.style.display="block"}}
+async function refreshNow(){
+ if(!repoInfo()||!LS.get("cw_token")){status("Add your repository and token in Settings first.");document.getElementById("settings").open=true;return}
+ const b=document.getElementById("rnow");b.disabled=true;
+ try{
+  status("Starting a fresh check…");
+  const q0=await gh("/actions/workflows/refresh.yml/runs?per_page=1");
+  if(!q0.ok)throw new Error(q0.status===404?"GitHub can’t find that repository or workflow (404). Check the repository name and token.":q0.status===401?"GitHub didn’t accept the token (401).":"GitHub replied "+q0.status);
+  const d0=await q0.json(),baseId=d0.workflow_runs&&d0.workflow_runs[0]?d0.workflow_runs[0].id:0;
+  const r=await gh("/actions/workflows/refresh.yml/dispatches",{method:"POST",body:JSON.stringify({ref:"main"})});
+  if(r.status!==204)throw new Error(r.status===403||r.status===404?"The token isn’t allowed to run workflows. Set Actions to Read and write.":"GitHub replied "+r.status);
+  for(let i=0;i<50;i++){
+   await sleep(6000);
+   const q=await gh("/actions/workflows/refresh.yml/runs?per_page=3"),d=await q.json();
+   const run=(d.workflow_runs||[]).find(x=>x.id>baseId);
+   if(!run){status("Waiting for GitHub to start…");continue}
+   if(run.status==="completed"){if(run.conclusion!=="success")throw new Error("The check ended with “"+run.conclusion+"”. Open the Actions tab on GitHub to see why.");await load();status("Done. Data refreshed.");return}
+   status("Checking the courts… "+(i*6+6)+"s")}
+  throw new Error("Taking longer than expected. Try Reload data in a minute.")
+ }catch(e){status(e.message||"Something went wrong.")}finally{b.disabled=false}
+}
+async function readSchedule(){if(!repoInfo())return;try{const r=await gh("/contents/"+WF+"?ref=main");if(!r.ok)return;const f=await r.json(),t=atob(f.content.replace(/\n/g,"")),m=t.match(/cron:\s*"([^"]+)"/),c=m?m[1]:"",k=Object.keys(CRON).find(x=>CRON[x]===c);document.getElementById("sched").value=k||(c?"off":"off");if(c&&!k)status("The schedule on GitHub is custom ("+c+").")}catch(e){}}
+async function applySchedule(){
+ if(!repoInfo()||!LS.get("cw_token")){status("Add your repository and token in Settings first.");return}
+ const v=document.getElementById("sched").value;
+ try{
+  const r=await gh("/contents/"+WF+"?ref=main");if(!r.ok)throw new Error("Couldn’t read the workflow file ("+r.status+").");
+  const f=await r.json();let t=atob(f.content.replace(/\n/g,""));
+  t=t.replace(/\n  schedule:\n(?:    - cron:.*\n)+/,"\n");
+  if(CRON[v])t=t.replace(/\non:\n/,"\non:\n  schedule:\n    - cron: \""+CRON[v]+"\"\n");
+  const p=await gh("/contents/"+WF,{method:"PUT",body:JSON.stringify({message:"Change auto-refresh setting",content:btoa(t),sha:f.sha,branch:"main"})});
+  if(!p.ok)throw new Error(p.status===403||p.status===404?"The token isn’t allowed to change workflows. Set Workflows to Read and write.":"GitHub replied "+p.status);
+  status(v==="off"?"Auto-refresh is off.":"Auto-refresh saved. GitHub may start it a few minutes late.")
+ }catch(e){status(e.message||"Something went wrong.")}
+}
+document.getElementById("reload").onclick=load;
+document.getElementById("rnow").onclick=refreshNow;
+document.getElementById("sapply").onclick=applySchedule;
+document.getElementById("srepo").value=repoInfo();
+document.getElementById("ssave").onclick=()=>{const r=document.getElementById("srepo").value.trim(),t=document.getElementById("stoken").value.trim();if(r)LS.set("cw_repo",r);if(t)LS.set("cw_token",t);document.getElementById("stoken").value="";status("Saved on this device.");readSchedule();load()};
+document.getElementById("settings").addEventListener("toggle",e=>{if(e.target.open)readSchedule()});
+render();load();
+</script>
+</body>
+</html>
