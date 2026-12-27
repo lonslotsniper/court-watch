@@ -1,0 +1,16 @@
+name: Explore Regents Park
+
+on:
+  workflow_dispatch:
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: playwright install --with-deps chromium
+      - run: python explore_rp.py "https://sportsandleisureroyalparks.bookings.flow.onl/location/the-regents-park-courts/tennis/2026-12-28/by-time"
