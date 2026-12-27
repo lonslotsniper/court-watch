@@ -138,8 +138,13 @@ def fetch_court(url, today, n, dump):
     return days, seen
 
 
+RP_SITE = "https://sportsandleisureroyalparks.bookings.flow.onl"
+
+
 def get_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA, "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "en-GB,en;q=0.9", "Origin": RP_SITE, "Referer": RP_SITE + "/"})
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -151,18 +156,22 @@ def fetch_rp():
         capacity = len(get_json(RP + "/categories/tennis")["data"]["locations"]) or 12
     except Exception:
         capacity = 12
-    days, statuses = {}, set()
+    days, statuses, sample = {}, {}, None
     for ds in dates:
         time.sleep(PAUSE)
         rows = get_json(RP + "/activity/tennis/v2/times?date=" + ds)["data"]
         day = {}
         for r in rows:
+            if sample is None:
+                sample = json.dumps(r)[:700]
             hour = int(r["starts_at"]["format_24_hour"].split(":")[0])
-            status = (r.get("action_to_show") or {}).get("status") or ""
-            statuses.add(status or "(empty)")
-            day[hour] = int(r.get("spaces") or 0) if status == "BOOK" else 0
+            status = (r.get("action_to_show") or {}).get("status") or "(empty)"
+            spaces = int(r.get("spaces") or 0)
+            past = bool(r.get("timestamp")) and r["timestamp"] < time.time()
+            statuses[status] = statuses.get(status, 0) + 1
+            day[hour] = 0 if past else spaces
         days[ds] = day
-    return {"capacity": capacity, "days": days}, statuses
+    return {"capacity": capacity, "days": days}, statuses, sample
 
 
 def run(dump):
@@ -178,9 +187,12 @@ def run(dump):
     print("Slot statuses seen:", sorted(seen_all))
     rp = None
     try:
-        rp, rp_status = fetch_rp()
+        rp, rp_status, sample = fetch_rp()
         free = sum(1 for d in rp["days"].values() for n in d.values() if n)
-        print(f"Regent's Park: {len(rp['days'])} days read, {free} hours with a free court. Statuses seen: {sorted(rp_status)}")
+        rows = sum(len(d) for d in rp["days"].values())
+        print(f"Regent's Park: {len(rp['days'])} days, {rows} time slots read, {free} with a free court")
+        print("Regent's Park statuses (status: how many slots):", rp_status)
+        print("Regent's Park first slot as received:", sample)
     except Exception as e:
         print("Regent's Park failed:", e)
     if not any(courts) and not rp:
